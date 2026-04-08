@@ -117,7 +117,7 @@ export default function AdminPage() {
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <div className="w-full max-w-md bg-card border border-border p-8 text-center">
+        <div className="w-full max-w-md bg-card border border-border p-8 text-center rounded-2xl">
           <ShieldAlertIcon className="w-12 h-12 text-primary mx-auto mb-6" />
           <h1 className="font-display text-3xl font-black uppercase text-white mb-6">Restricted Access</h1>
           <form onSubmit={handleLogin} className="space-y-4">
@@ -126,10 +126,10 @@ export default function AdminPage() {
               placeholder="Enter Admin Password" 
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="h-14 rounded-none text-center text-lg bg-background border-border"
+              className="h-14 rounded-xl text-center text-lg bg-background border-border"
             />
             {loginError && <p className="text-primary text-sm font-bold uppercase tracking-wider">Invalid Authorization</p>}
-            <Button type="submit" className="w-full h-14 rounded-none font-bold uppercase tracking-widest clip-diagonal">
+            <Button type="submit" className="w-full h-14 rounded-xl font-bold uppercase tracking-widest">
               Authenticate
             </Button>
           </form>
@@ -149,7 +149,7 @@ export default function AdminPage() {
           <Button 
             variant="outline" 
             onClick={() => setIsAuthenticated(false)}
-            className="rounded-none border-border"
+            className="rounded-xl border-border"
           >
             End Session
           </Button>
@@ -163,14 +163,14 @@ export default function AdminPage() {
           <StatCard title="Group Sessions" value={stats?.groupSessions ?? 0} icon={<BarChart3 className="w-6 h-6 text-primary" />} />
         </div>
 
-        <div className="bg-card border border-border p-6">
+        <div className="bg-card border border-border p-6 rounded-2xl">
           <Tabs defaultValue="inscriptions" className="w-full">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
-              <TabsList className="bg-background rounded-none border border-border">
-                <TabsTrigger value="inscriptions" className="rounded-none font-bold uppercase tracking-wider data-[state=active]:bg-primary data-[state=active]:text-white">
+              <TabsList className="bg-background rounded-xl border border-border p-1">
+                <TabsTrigger value="inscriptions" className="rounded-lg font-bold uppercase tracking-wider data-[state=active]:bg-primary data-[state=active]:text-white">
                   Inscriptions
                 </TabsTrigger>
-                <TabsTrigger value="reservations" className="rounded-none font-bold uppercase tracking-wider data-[state=active]:bg-primary data-[state=active]:text-white">
+                <TabsTrigger value="reservations" className="rounded-lg font-bold uppercase tracking-wider data-[state=active]:bg-primary data-[state=active]:text-white">
                   Reservations
                 </TabsTrigger>
               </TabsList>
@@ -181,13 +181,13 @@ export default function AdminPage() {
                 <Button 
                   onClick={() => downloadCSV(inscriptions, "inscriptions")}
                   variant="outline" 
-                  className="rounded-none"
+                  className="rounded-xl"
                   disabled={!inscriptions.length}
                 >
                   <Download className="w-4 h-4 mr-2" /> Export CSV
                 </Button>
               </div>
-              <div className="border border-border rounded-none bg-background overflow-x-auto">
+              <div className="border border-border rounded-xl bg-background overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow className="border-border hover:bg-transparent">
@@ -220,7 +220,7 @@ export default function AdminPage() {
                             <Button 
                               variant="ghost" 
                               size="icon" 
-                              className="text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-none"
+                              className="text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-lg"
                               onClick={() => handleDeleteInscription(insc.id)}
                             >
                               <Trash2 className="h-4 w-4" />
@@ -239,13 +239,13 @@ export default function AdminPage() {
                 <Button 
                   onClick={() => downloadCSV(reservations, "reservations")}
                   variant="outline" 
-                  className="rounded-none"
+                  className="rounded-xl"
                   disabled={!reservations.length}
                 >
                   <Download className="w-4 h-4 mr-2" /> Export CSV
                 </Button>
               </div>
-              <div className="border border-border rounded-none bg-background overflow-x-auto">
+              <div className="border border-border rounded-xl bg-background overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow className="border-border hover:bg-transparent">
@@ -278,7 +278,7 @@ export default function AdminPage() {
                             <Button 
                               variant="ghost" 
                               size="icon" 
-                              className="text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-none"
+                              className="text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-lg"
                               onClick={() => handleDeleteReservation(res.id)}
                             >
                               <Trash2 className="h-4 w-4" />
@@ -300,10 +300,10 @@ export default function AdminPage() {
 
 function StatCard({ title, value, icon }: { title: string; value: number; icon: React.ReactNode }) {
   return (
-    <div className="bg-card border border-border p-6 flex flex-col justify-between">
+    <div className="bg-card border border-border p-6 flex flex-col justify-between rounded-2xl">
       <div className="flex justify-between items-start mb-4">
         <p className="text-muted-foreground font-bold uppercase tracking-wider text-xs w-2/3">{title}</p>
-        <div className="bg-background p-2 border border-border">
+        <div className="bg-background p-2 border border-border rounded-lg">
           {icon}
         </div>
       </div>

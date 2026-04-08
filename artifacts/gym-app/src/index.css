@@ -128,7 +128,7 @@
   --app-font-mono: Menlo, monospace;
   --app-font-display: 'Clash Display', 'Inter', sans-serif;
   
-  --radius: 0rem;
+  --radius: 0.625rem;
   
   --shadow-2xs: 0px 2px 0px 0px rgba(0,0,0,0.5);
   --shadow-xs: 0px 2px 0px 0px rgba(0,0,0,0.5);
@@ -163,6 +163,6 @@
 
 @layer utilities {
   .clip-diagonal {
-    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%);
+    border-radius: 0.75rem;
   }
 }
