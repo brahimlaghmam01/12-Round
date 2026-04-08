@@ -1,0 +1,26 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "-t5yZqWteiFss3athYBL7"
+uri = "file://artifacts/gym-app/public/hero.png"
+type = "image"
+title = "Hero background for gym"
+
+[[generated]]
+id = "xR-FDPin0TlC74FbVYjvA"
+uri = "file://artifacts/gym-app/public/coach.png"
+type = "image"
+title = "Professional coach profile photo"
+
+[[generated]]
+id = "Q7bRTfoqAzgEt839fq9Mv"
+uri = "file://artifacts/gym-app/public/service-pt.png"
+type = "image"
+title = "Personal training service"
+
+[[generated]]
+id = "RRfzgir6EMN0xOAAzVwF5"
+uri = "file://artifacts/gym-app/public/service-group.png"
+type = "image"
+title = "Group classes service"

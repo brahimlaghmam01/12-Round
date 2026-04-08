@@ -3,13 +3,19 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Gym booking and registration API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: inscriptions
+    description: Gym registration/inscription operations
+  - name: reservations
+    description: Session booking operations
+  - name: admin
+    description: Admin panel operations
 paths:
   /healthz:
     get:
@@ -24,6 +30,229 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /inscriptions:
+    post:
+      operationId: createInscription
+      tags: [inscriptions]
+      summary: Register a new gym member
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateInscriptionBody"
+      responses:
+        "201":
+          description: Inscription created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Inscription"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/inscriptions:
+    get:
+      operationId: listInscriptions
+      tags: [admin]
+      summary: List all inscriptions (admin)
+      parameters:
+        - name: adminPassword
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of inscriptions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Inscription"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/inscriptions/{id}:
+    delete:
+      operationId: deleteInscription
+      tags: [admin]
+      summary: Delete an inscription (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: adminPassword
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /reservations:
+    post:
+      operationId: createReservation
+      tags: [reservations]
+      summary: Book a coaching session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReservationBody"
+      responses:
+        "201":
+          description: Reservation created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+        "400":
+          description: Invalid request or slot already booked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /reservations/availability:
+    get:
+      operationId: checkAvailability
+      tags: [reservations]
+      summary: Check if a time slot is available
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: time
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: sessionType
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Availability status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AvailabilityResponse"
+
+  /admin/reservations:
+    get:
+      operationId: listReservations
+      tags: [admin]
+      summary: List all reservations (admin)
+      parameters:
+        - name: adminPassword
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of reservations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Reservation"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/reservations/{id}:
+    delete:
+      operationId: deleteReservation
+      tags: [admin]
+      summary: Delete a reservation (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: adminPassword
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/stats:
+    get:
+      operationId: getAdminStats
+      tags: [admin]
+      summary: Get admin dashboard statistics
+      parameters:
+        - name: adminPassword
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Admin stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +263,130 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    CreateInscriptionBody:
+      type: object
+      properties:
+        fullName:
+          type: string
+        phone:
+          type: string
+        email:
+          type: ["string", "null"]
+        goal:
+          type: string
+          enum: [weight_loss, muscle_gain, endurance, flexibility, general_fitness]
+      required:
+        - fullName
+        - phone
+        - goal
+
+    Inscription:
+      type: object
+      properties:
+        id:
+          type: integer
+        fullName:
+          type: string
+        phone:
+          type: string
+        email:
+          type: ["string", "null"]
+        goal:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - fullName
+        - phone
+        - goal
+        - createdAt
+
+    CreateReservationBody:
+      type: object
+      properties:
+        name:
+          type: string
+        phone:
+          type: string
+        sessionType:
+          type: string
+          enum: [personal, group]
+        date:
+          type: string
+        time:
+          type: string
+      required:
+        - name
+        - phone
+        - sessionType
+        - date
+        - time
+
+    Reservation:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        phone:
+          type: string
+        sessionType:
+          type: string
+        date:
+          type: string
+        time:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - phone
+        - sessionType
+        - date
+        - time
+        - createdAt
+
+    AvailabilityResponse:
+      type: object
+      properties:
+        available:
+          type: boolean
+        message:
+          type: string
+      required:
+        - available
+        - message
+
+    AdminStats:
+      type: object
+      properties:
+        totalInscriptions:
+          type: integer
+        totalReservations:
+          type: integer
+        personalSessions:
+          type: integer
+        groupSessions:
+          type: integer
+        recentInscriptions:
+          type: integer
+        recentReservations:
+          type: integer
+      required:
+        - totalInscriptions
+        - totalReservations
+        - personalSessions
+        - groupSessions
+        - recentInscriptions
+        - recentReservations
