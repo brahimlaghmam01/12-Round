@@ -3,285 +3,237 @@ import { Link } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { CalendarIcon, Clock, ArrowRight, AlertCircle, CheckCircle2 } from "lucide-react";
+import { CalendarIcon, ArrowRight, AlertCircle, CheckCircle2, User, Phone } from "lucide-react";
 import { format } from "date-fns";
+import { motion, AnimatePresence } from "framer-motion";
 
-import { Button } from "@/components/ui/button";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
-
 import { useCreateReservation, checkAvailability } from "@workspace/api-client-react";
+import { fadeUp, stagger } from "@/lib/animations";
 
 const formSchema = z.object({
   name: z.string().min(2, "Name is required"),
   phone: z.string().min(8, "Phone number is required"),
   sessionType: z.enum(["personal", "group"]),
-  date: z.date({
-    required_error: "A date is required.",
-  }),
+  date: z.date({ required_error: "A date is required." }),
   time: z.string().min(1, "Time is required"),
 });
 
 type FormValues = z.infer<typeof formSchema>;
 
-const TIME_SLOTS = [
-  "06:00", "07:00", "08:00", "09:00", "10:00", "11:00", 
-  "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", 
-  "18:00", "19:00", "20:00", "21:00"
-];
+const TIME_SLOTS = ["06:00","07:00","08:00","09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00","18:00","19:00","20:00","21:00"];
 
 export default function ReservationPage() {
   const [isSuccess, setIsSuccess] = useState(false);
   const [availabilityError, setAvailabilityError] = useState<string | null>(null);
   const [isChecking, setIsChecking] = useState(false);
-  
   const createReservation = useCreateReservation();
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      name: "",
-      phone: "",
-      sessionType: "personal",
-      time: "",
-    },
+    defaultValues: { name: "", phone: "", sessionType: "personal", time: "" },
   });
 
   async function onSubmit(data: FormValues) {
     setAvailabilityError(null);
     setIsChecking(true);
-    
     try {
       const dateStr = format(data.date, "yyyy-MM-dd");
-      const avail = await checkAvailability({
-        date: dateStr,
-        time: data.time,
-        sessionType: data.sessionType
-      });
-
+      const avail = await checkAvailability({ date: dateStr, time: data.time, sessionType: data.sessionType });
       if (!avail.available) {
-        setAvailabilityError(avail.message || "This slot is fully booked. Please choose another time.");
+        setAvailabilityError(avail.message || "This slot is fully booked.");
         setIsChecking(false);
         return;
       }
-
-      createReservation.mutate({
-        data: {
-          name: data.name,
-          phone: data.phone,
-          sessionType: data.sessionType,
-          date: dateStr,
-          time: data.time,
+      createReservation.mutate(
+        { data: { name: data.name, phone: data.phone, sessionType: data.sessionType, date: dateStr, time: data.time } },
+        {
+          onSuccess: () => setIsSuccess(true),
+          onError: () => setAvailabilityError("An error occurred while booking. Please try again."),
         }
-      }, {
-        onSuccess: () => {
-          setIsSuccess(true);
-        },
-        onError: () => {
-          setAvailabilityError("An error occurred while booking. Please try again.");
-        }
-      });
-    } catch (err) {
+      );
+    } catch {
       setAvailabilityError("Could not verify availability. Please try again.");
     } finally {
       setIsChecking(false);
     }
   }
 
-  if (isSuccess) {
-    return (
-      <div className="min-h-[80vh] flex items-center justify-center py-20 px-4 bg-background">
-        <div className="max-w-md w-full bg-card border border-border p-10 text-center relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-full h-2 bg-primary" />
-          <CheckCircle2 className="w-20 h-20 text-primary mx-auto mb-6" />
-          <h2 className="font-display text-4xl font-black uppercase text-white mb-4">
-            Session Locked
-          </h2>
-          <p className="text-muted-foreground text-lg mb-8">
-            Your slot has been reserved. Show up 10 minutes early. Bring water. Bring effort.
-          </p>
-          <Link href="/">
-            <Button className="w-full font-bold uppercase tracking-widest rounded-none clip-diagonal h-14">
-              Return to Base <ArrowRight className="ml-2 h-4 w-4" />
-            </Button>
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen py-20 px-4 bg-background relative">
-      <div className="container max-w-3xl relative z-10">
-        <div className="mb-12">
-          <h1 className="font-display text-5xl md:text-6xl font-black uppercase text-white mb-4">
-            Book <span className="text-primary">Session</span>
-          </h1>
-          <p className="text-lg text-muted-foreground">
-            Secure your time on the floor. Personal coaching or group conditioning.
-          </p>
-        </div>
+    <div className="min-h-screen bg-[#0c0c0c] py-16 px-4 relative overflow-hidden">
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-64 rounded-full pointer-events-none" style={{ background: "radial-gradient(ellipse, rgba(220,50,15,0.1) 0%, transparent 70%)" }} />
 
-        {availabilityError && (
-          <Alert variant="destructive" className="mb-8 rounded-none border-2">
-            <AlertCircle className="h-5 w-5" />
-            <AlertTitle className="font-bold uppercase tracking-wider">Slot Unavailable</AlertTitle>
-            <AlertDescription>{availabilityError}</AlertDescription>
-          </Alert>
-        )}
-
-        <div className="bg-card border border-border p-8 md:p-10 shadow-2xl">
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <FormField
-                  control={form.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="uppercase text-xs tracking-widest font-bold text-muted-foreground">Full Name</FormLabel>
-                      <FormControl>
-                        <Input placeholder="John Doe" className="h-14 bg-background border-border rounded-none text-lg focus-visible:ring-primary" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="phone"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="uppercase text-xs tracking-widest font-bold text-muted-foreground">Phone Number</FormLabel>
-                      <FormControl>
-                        <Input placeholder="+1 234 567 890" className="h-14 bg-background border-border rounded-none text-lg focus-visible:ring-primary" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+      <div className="max-w-2xl mx-auto relative z-10">
+        <AnimatePresence mode="wait">
+          {isSuccess ? (
+            <motion.div key="success" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.4, ease: "backOut" }} className="min-h-[60vh] flex items-center justify-center">
+              <div className="text-center">
+                <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.1, type: "spring", stiffness: 200 }} className="w-24 h-24 rounded-full bg-green-500/10 border-2 border-green-500/30 flex items-center justify-center mx-auto mb-6">
+                  <CheckCircle2 className="w-12 h-12 text-green-400" />
+                </motion.div>
+                <motion.h2 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="text-3xl font-black text-white uppercase tracking-tight mb-3">
+                  Session Confirmed
+                </motion.h2>
+                <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }} className="text-gray-400 mb-8 max-w-sm mx-auto text-sm leading-relaxed">
+                  Your slot is reserved. Show up 10 minutes early. Bring water. Bring effort. We'll handle the rest.
+                </motion.p>
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }}>
+                  <Link href="/">
+                    <motion.span whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }} className="inline-flex items-center gap-2 px-7 py-3 bg-red-500 text-white font-bold rounded-lg hover:bg-red-600 transition-colors text-sm uppercase tracking-wider cursor-pointer">
+                      Back to Home <ArrowRight className="h-4 w-4" />
+                    </motion.span>
+                  </Link>
+                </motion.div>
               </div>
+            </motion.div>
+          ) : (
+            <motion.div key="form" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <motion.div variants={stagger(0.1)} initial="hidden" animate="visible" className="mb-10 text-center">
+                <motion.div variants={fadeUp} className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/10 border border-red-500/20 text-red-400 text-xs font-bold uppercase tracking-widest mb-5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+                  Book a Session
+                </motion.div>
+                <motion.h1 variants={fadeUp} className="text-4xl md:text-5xl font-black text-white uppercase tracking-tight mb-3">
+                  Lock Your <span className="text-red-500">Slot</span>
+                </motion.h1>
+                <motion.p variants={fadeUp} className="text-gray-400 text-sm">
+                  Personal coaching or group conditioning — secure your time on the floor.
+                </motion.p>
+              </motion.div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pt-4 border-t border-border">
-                <FormField
-                  control={form.control}
-                  name="sessionType"
-                  render={({ field }) => (
-                    <FormItem className="md:col-span-3">
-                      <FormLabel className="uppercase text-xs tracking-widest font-bold text-muted-foreground">Protocol</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                          <SelectTrigger className="h-14 bg-background border-border rounded-none text-lg focus:ring-primary">
-                            <SelectValue placeholder="Select type" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent className="bg-card border-border rounded-none">
-                          <SelectItem value="personal" className="focus:bg-primary/20 font-bold uppercase tracking-wider">Personal Training (1-on-1)</SelectItem>
-                          <SelectItem value="group" className="focus:bg-primary/20 font-bold uppercase tracking-wider">Group Conditioning</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+              {/* Error alert */}
+              <AnimatePresence>
+                {availabilityError && (
+                  <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mb-6 p-4 bg-red-500/10 border border-red-500/30 rounded-xl flex items-start gap-3">
+                    <AlertCircle className="h-5 w-5 text-red-400 flex-shrink-0 mt-0.5" />
+                    <div>
+                      <p className="text-red-400 font-bold text-sm uppercase tracking-wider">Slot Unavailable</p>
+                      <p className="text-gray-400 text-sm mt-0.5">{availabilityError}</p>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
-                <FormField
-                  control={form.control}
-                  name="date"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-col md:col-span-2">
-                      <FormLabel className="uppercase text-xs tracking-widest font-bold text-muted-foreground mb-1">Date</FormLabel>
-                      <Popover>
-                        <PopoverTrigger asChild>
+              <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.5 }} className="bg-[#141414] border border-white/8 rounded-2xl p-8 shadow-2xl">
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                      <FormField control={form.control} name="name" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs font-bold text-gray-400 uppercase tracking-widest flex items-center gap-2"><User className="h-3.5 w-3.5" /> Name</FormLabel>
                           <FormControl>
-                            <Button
-                              variant={"outline"}
-                              className={cn(
-                                "w-full h-14 pl-3 text-left font-normal bg-background border-border rounded-none hover:bg-background/80 hover:text-white",
-                                !field.value && "text-muted-foreground"
-                              )}
-                            >
-                              {field.value ? (
-                                format(field.value, "PPP")
-                              ) : (
-                                <span>Pick a date</span>
-                              )}
-                              <CalendarIcon className="ml-auto h-5 w-5 opacity-50" />
-                            </Button>
+                            <Input placeholder="John Doe" className="h-12 bg-[#1a1a1a] border-white/10 rounded-xl text-white placeholder:text-gray-600 focus-visible:ring-red-500 transition-colors" {...field} />
                           </FormControl>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0 rounded-none border-border" align="start">
-                          <Calendar
-                            mode="single"
-                            selected={field.value}
-                            onSelect={field.onChange}
-                            disabled={(date) => date < new Date() || date < new Date("1900-01-01")}
-                            initialFocus
-                            className="bg-card"
-                          />
-                        </PopoverContent>
-                      </Popover>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                          <FormMessage className="text-red-400 text-xs" />
+                        </FormItem>
+                      )} />
+                      <FormField control={form.control} name="phone" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs font-bold text-gray-400 uppercase tracking-widest flex items-center gap-2"><Phone className="h-3.5 w-3.5" /> Phone</FormLabel>
+                          <FormControl>
+                            <Input placeholder="+212 600 000 000" className="h-12 bg-[#1a1a1a] border-white/10 rounded-xl text-white placeholder:text-gray-600 focus-visible:ring-red-500 transition-colors" {...field} />
+                          </FormControl>
+                          <FormMessage className="text-red-400 text-xs" />
+                        </FormItem>
+                      )} />
+                    </div>
 
-                <FormField
-                  control={form.control}
-                  name="time"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-col">
-                      <FormLabel className="uppercase text-xs tracking-widest font-bold text-muted-foreground mb-1">Time</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                          <SelectTrigger className="h-14 bg-background border-border rounded-none text-lg focus:ring-primary w-full">
-                            <SelectValue placeholder="Time" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent className="bg-card border-border rounded-none h-[300px]">
-                          {TIME_SLOTS.map((time) => (
-                            <SelectItem key={time} value={time} className="focus:bg-primary/20 font-medium">
-                              {time}
-                            </SelectItem>
+                    {/* Session type visual selection */}
+                    <FormField control={form.control} name="sessionType" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs font-bold text-gray-400 uppercase tracking-widest">Session Type</FormLabel>
+                        <div className="grid grid-cols-2 gap-3 mt-1">
+                          {[
+                            { value: "personal", label: "Personal Training", desc: "1-on-1 with your coach", icon: "🎯" },
+                            { value: "group", label: "Group Conditioning", desc: "Train with the squad", icon: "🏋️" },
+                          ].map((opt) => (
+                            <motion.button
+                              key={opt.value}
+                              type="button"
+                              onClick={() => field.onChange(opt.value)}
+                              whileHover={{ scale: 1.02 }}
+                              whileTap={{ scale: 0.98 }}
+                              className={`p-4 rounded-xl border-2 text-left transition-all ${field.value === opt.value ? "border-red-500 bg-red-500/10" : "border-white/8 bg-[#1a1a1a] hover:border-white/20"}`}
+                            >
+                              <span className="text-xl block mb-1">{opt.icon}</span>
+                              <p className={`text-sm font-bold ${field.value === opt.value ? "text-red-400" : "text-white"}`}>{opt.label}</p>
+                              <p className="text-gray-500 text-xs mt-0.5">{opt.desc}</p>
+                            </motion.button>
                           ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
+                        </div>
+                        <FormMessage className="text-red-400 text-xs" />
+                      </FormItem>
+                    )} />
 
-              <Button 
-                type="submit" 
-                className="w-full h-16 mt-8 text-xl font-black uppercase tracking-wider rounded-none clip-diagonal shadow-[0_0_20px_-5px_rgba(229,62,62,0.4)]"
-                disabled={createReservation.isPending || isChecking}
-              >
-                {isChecking || createReservation.isPending ? "Locking..." : "Lock Session"}
-              </Button>
-            </form>
-          </Form>
-        </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                      <FormField control={form.control} name="date" render={({ field }) => (
+                        <FormItem className="flex flex-col">
+                          <FormLabel className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Date</FormLabel>
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <FormControl>
+                                <button className={cn("w-full h-12 pl-4 pr-3 text-left bg-[#1a1a1a] border border-white/10 rounded-xl text-sm flex items-center justify-between hover:border-white/20 transition-colors", !field.value && "text-gray-600")}>
+                                  {field.value ? format(field.value, "MMM dd, yyyy") : "Pick a date"}
+                                  <CalendarIcon className="h-4 w-4 text-gray-500" />
+                                </button>
+                              </FormControl>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0 border-white/10 bg-[#1a1a1a] rounded-xl" align="start">
+                              <Calendar mode="single" selected={field.value} onSelect={field.onChange} disabled={(date) => date < new Date()} initialFocus className="text-white" />
+                            </PopoverContent>
+                          </Popover>
+                          <FormMessage className="text-red-400 text-xs" />
+                        </FormItem>
+                      )} />
+
+                      <FormField control={form.control} name="time" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Time</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger className="h-12 bg-[#1a1a1a] border-white/10 rounded-xl text-white focus:ring-red-500">
+                                <SelectValue placeholder="Select time" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent className="bg-[#1a1a1a] border-white/10 rounded-xl max-h-64">
+                              {TIME_SLOTS.map((t) => (
+                                <SelectItem key={t} value={t} className="text-white focus:bg-red-500/20 focus:text-white">{t}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage className="text-red-400 text-xs" />
+                        </FormItem>
+                      )} />
+                    </div>
+
+                    <motion.button
+                      type="submit"
+                      disabled={createReservation.isPending || isChecking}
+                      whileHover={!(createReservation.isPending || isChecking) ? { scale: 1.02 } : {}}
+                      whileTap={!(createReservation.isPending || isChecking) ? { scale: 0.98 } : {}}
+                      className="w-full py-3.5 bg-red-500 hover:bg-red-600 disabled:opacity-60 text-white font-black uppercase tracking-wider rounded-xl transition-colors text-sm shadow-lg shadow-red-500/25"
+                    >
+                      {isChecking || createReservation.isPending ? (
+                        <span className="flex items-center justify-center gap-2">
+                          <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
+                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                          </svg>
+                          Checking availability...
+                        </span>
+                      ) : "Confirm Booking"}
+                    </motion.button>
+                  </form>
+                </Form>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );
