@@ -8,7 +8,9 @@ export const fadeIn = {
   visible: { opacity: 1, transition: { duration: 0.5 } },
 };
 
-export const stagger = (delay = 0.1) => ({
+import type { Variants } from "framer-motion";
+
+export const stagger = (delay: number = 0.1): Variants => ({
   hidden: {},
   visible: { transition: { staggerChildren: delay } },
 });
