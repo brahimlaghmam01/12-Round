@@ -80,6 +80,31 @@ export default function CoachPage() {
         </div>
       </section>
 
+      {/* Expertise */}
+      <section className="bg-[#131313] border-t border-white/5 py-24">
+        <div className="max-w-7xl mx-auto px-6">
+          <motion.div className="text-center mb-20" variants={stagger(0.1)} initial="hidden" whileInView="visible" viewport={viewportConfig}>
+            <motion.div variants={fadeUp} className="inline-flex items-center gap-3 mb-8 mx-auto max-w-md">
+              <div className="w-10 h-10 rounded-xl bg-amber-400/10 flex items-center justify-center">
+                <Target className="h-5 w-5 text-amber-400" />
+              </div>
+              <h2 className="text-3xl font-black text-white uppercase tracking-tight">{"My Expertise"}</h2>
+
+            </motion.div>
+            <motion.p variants={fadeUp} className="text-gray-400 max-w-2xl mx-auto text-sm leading-relaxed">Tailored programs for every goal. Professional methodology meets personal transformation.</motion.p>
+          </motion.div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
+            {cp.expertise.map((exp, i) => (
+              <motion.div key={i} variants={slideLeft} initial="hidden" whileInView="visible" whileHover={{ y: -8 }} viewport={viewportConfig} className="group bg-[#1a1a1a] border border-white/6 rounded-2xl p-8 cursor-default hover:border-amber-400/40 transition-all">
+                <div className="text-4xl mb-4 select-none">{exp.icon}</div>
+                <h3 className="text-xl font-black text-white uppercase tracking-tight mb-3 group-hover:text-amber-400 transition-colors">{exp.title}</h3>
+                <p className="text-gray-400 leading-relaxed">{exp.desc}</p>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* CTA */}
       <section className="bg-[#0e0e0e] py-16 border-t border-white/5">
         <motion.div className="max-w-3xl mx-auto px-6 text-center" variants={stagger(0.1)} initial="hidden" whileInView="visible" viewport={viewportConfig}>
@@ -98,3 +123,4 @@ export default function CoachPage() {
     </div>
   );
 }
+

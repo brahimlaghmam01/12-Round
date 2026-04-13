@@ -1,14 +1,17 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "wouter";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { CalendarIcon, ArrowRight, AlertCircle, CheckCircle2, User, Phone } from "lucide-react";
+import { CalendarIcon, ArrowRight, AlertCircle, CheckCircle2, User, Phone, Target } from "lucide-react";
+
+
 import { format } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
@@ -20,10 +23,13 @@ const formSchema = z.object({
   name: z.string().min(2),
   phone: z.string().min(8),
   sessionType: z.enum(["personal", "group"]),
+  goal: z.enum(["weight_loss", "boxing", "muscle_building", "addiction_recovery", "other"]),
+  customGoal: z.string().optional(),
   date: z.date({ required_error: "A date is required." }),
   time: z.string().min(1),
 });
 type FormValues = z.infer<typeof formSchema>;
+
 const TIME_SLOTS = ["06:00","07:00","08:00","09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00","18:00","19:00","20:00","21:00"];
 
 export default function ReservationPage() {
@@ -34,8 +40,24 @@ export default function ReservationPage() {
   const createReservation = useCreateReservation();
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: { name: "", phone: "", sessionType: "personal", time: "" },
+    defaultValues: { name: "", phone: "", sessionType: "personal", goal: "weight_loss", customGoal: "", time: "" },
   });
+
+  const selectedDate = useWatch({ control: form.control, name: "date" });
+  const selectedSessionType = useWatch({ control: form.control, name: "sessionType" });
+  const [bookedSlots, setBookedSlots] = useState<{time: string, session_type: string}[]>([]);
+
+  useEffect(() => {
+    if (selectedDate) {
+      const dateStr = format(selectedDate, "yyyy-MM-dd");
+      // Use the internal API endpoint through the proxy or direct fetch
+      fetch(`/api/reservations/booked?date=${dateStr}`)
+        .then(res => res.json())
+        .then(data => setBookedSlots(data.booked || []))
+        .catch(() => setBookedSlots([]));
+    }
+  }, [selectedDate]);
+
 
   async function onSubmit(data: FormValues) {
     setAvailabilityError(null);
@@ -44,13 +66,23 @@ export default function ReservationPage() {
       const dateStr = format(data.date, "yyyy-MM-dd");
       const avail = await checkAvailability({ date: dateStr, time: data.time, sessionType: data.sessionType });
       if (!avail.available) { setAvailabilityError(avail.message || "Slot unavailable."); setIsChecking(false); return; }
+      const finalGoal = data.goal === "other" ? data.customGoal : data.goal;
       createReservation.mutate(
-        { data: { name: data.name, phone: data.phone, sessionType: data.sessionType, date: dateStr, time: data.time } },
-        { onSuccess: () => setIsSuccess(true), onError: () => setAvailabilityError("An error occurred. Please try again.") }
+        { data: { name: data.name, phone: data.phone, sessionType: data.sessionType, date: dateStr, time: data.time, goal: finalGoal } },
+        { 
+          onSuccess: () => {
+            const price = data.sessionType === "personal" ? 85 : 99;
+            const finalGoal = data.goal === "other" ? data.customGoal : data.goal;
+            const url = `/payment?type=reservation&sessionType=${data.sessionType}&goal=${finalGoal}&price=${price}`;
+            window.location.href = url;
+          },
+          onError: () => setAvailabilityError("An error occurred. Please try again.") 
+        }
       );
     } catch { setAvailabilityError("Could not verify availability."); }
     finally { setIsChecking(false); }
   }
+
 
   return (
     <div className="min-h-screen bg-[#0e0e0e] py-16 px-4 relative overflow-hidden">
@@ -116,7 +148,63 @@ export default function ReservationPage() {
                         <FormMessage className="text-amber-400 text-xs" />
                       </FormItem>
                     )} />
+                    <FormField control={form.control} name="goal" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs font-bold text-gray-400 uppercase tracking-widest flex items-center gap-2">
+                          <Target className="h-3.5 w-3.5 text-amber-400" />{t.reservation.goal}
+                        </FormLabel>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mt-1">
+                          {t.reservation.goals.map((goal) => (
+                            <motion.button
+                              key={goal.value}
+                              type="button"
+                              onClick={() => field.onChange(goal.value)}
+                              whileHover={{ scale: 1.02 }}
+                              whileTap={{ scale: 0.98 }}
+                              className={`p-3 rounded-xl border-2 text-left transition-all duration-200 ${
+                                field.value === goal.value
+                                  ? "border-amber-400 bg-amber-400/10"
+                                  : "border-white/8 bg-[#1e1e1e] hover:border-white/20"
+                              }`}
+                            >
+                              <span className="text-lg block mb-1">{goal.icon}</span>
+                              <p className={`text-xs font-bold uppercase tracking-wide ${
+                                field.value === goal.value ? "text-amber-400" : "text-white"
+                              }`}>
+                                {goal.label}
+                              </p>
+                              <p className="text-gray-500 text-[10px] mt-0.5">{goal.desc}</p>
+                            </motion.button>
+                          ))}
+                        </div>
+                        <FormMessage className="text-amber-400 text-xs" />
+                      </FormItem>
+                    )} />
+                    <AnimatePresence>
+                      {form.watch("goal") === "other" && (
+                        <FormField
+                          control={form.control}
+                          name="customGoal"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-xs font-bold text-gray-400 uppercase tracking-widest flex items-center gap-2">
+                                <Target className="h-3.5 w-3.5 text-amber-400" />{t.reservation.customGoal}
+                              </FormLabel>
+                              <FormControl>
+                                <Textarea
+                                  placeholder="Tell us your specific goal or details about your situation..."
+                                  className="min-h-[100px] bg-[#1e1e1e] border-white/8 rounded-xl text-white placeholder:text-gray-600 focus-visible:ring-amber-400 transition-colors resize-none"
+                                  {...field}
+                                />
+                              </FormControl>
+                              <FormMessage className="text-amber-400 text-xs" />
+                            </FormItem>
+                          )}
+                        />
+                      )}
+                    </AnimatePresence>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+
                       <FormField control={form.control} name="date" render={({ field }) => (
                         <FormItem className="flex flex-col">
                           <FormLabel className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">{t.reservation.date}</FormLabel>
@@ -146,7 +234,28 @@ export default function ReservationPage() {
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent className="bg-[#1e1e1e] border-white/10 rounded-xl max-h-64">
-                              {TIME_SLOTS.map((s) => <SelectItem key={s} value={s} className="text-white focus:bg-amber-500/20 focus:text-white">{s}</SelectItem>)}
+                              {TIME_SLOTS.map((s) => {
+                                const isPersonalBooked = bookedSlots.some(b => b.time === s && b.session_type === 'personal');
+                                const isAnyBooked = bookedSlots.some(b => b.time === s);
+                                const isDisabled = isPersonalBooked || (selectedSessionType === 'personal' && isAnyBooked);
+                                
+                                return (
+                                  <SelectItem 
+                                    key={s} 
+                                    value={s} 
+                                    disabled={isDisabled}
+                                    className={cn(
+                                      "text-white focus:bg-amber-500/20 focus:text-white",
+                                      isDisabled && "opacity-40 cursor-not-allowed bg-red-500/5"
+                                    )}
+                                  >
+                                    <div className="flex justify-between items-center w-full gap-4">
+                                      <span>{s}</span>
+                                      {isDisabled && <span className="text-[10px] uppercase font-black text-red-400/60">Occupied</span>}
+                                    </div>
+                                  </SelectItem>
+                                );
+                              })}
                             </SelectContent>
                           </Select>
                           <FormMessage className="text-amber-400 text-xs" />

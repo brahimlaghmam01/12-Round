@@ -22,6 +22,7 @@ $routes = [
     'POST:/api/inscriptions' => 'inscriptions.php',
     'GET:/api/reservations/availability' => 'reservations.php',
     'POST:/api/reservations' => 'reservations.php',
+    'GET:/api/reservations/booked' => 'reservations.php',
     'GET:/api/admin/inscriptions' => 'admin.php',
     'DELETE:/api/admin/inscriptions/(\d+)' => 'admin.php',
     'GET:/api/admin/reservations' => 'admin.php',

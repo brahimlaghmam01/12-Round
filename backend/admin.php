@@ -5,10 +5,14 @@ $admin_password = 'gym2024admin';
 function handle_request($method, $matches, $query, $body) {
     global $pdo, $admin_password;
     
-    if ($method === 'GET' && isset($query['adminPassword']) && $query['adminPassword'] === $admin_password) {
+    // Auth check
+    if (!isset($query['adminPassword']) || $query['adminPassword'] !== $admin_password) {
+        http_response_code(401);
+        return ['error' => 'Unauthorized'];
+    }
+    
+    if ($method === 'GET') {
         if (strpos($_SERVER['REQUEST_URI'], '/stats') !== false) {
-            $sevenDaysAgo = date('Y-m-d H:i:s', strtotime('-7 days'));
-            
             $stmt = $pdo->query("SELECT COUNT(*) as count FROM inscriptions");
             $totalInscriptions = $stmt->fetchColumn();
             
@@ -31,23 +35,45 @@ function handle_request($method, $matches, $query, $body) {
             ];
         }
         
-        // List inscriptions or reservations
-        $table = strpos($_SERVER['REQUEST_URI'], 'inscriptions') !== false ? 'inscriptions' : 'reservations';
-        $stmt = $pdo->query("
-            SELECT id, 
-                   CASE WHEN $table = 'inscriptions' 
-                   THEN full_name ELSE name END as name,
-                   phone, 
-                   CASE WHEN $table = 'inscriptions' THEN goal ELSE session_type END as type_field,
-                   CASE WHEN $table = 'inscriptions' THEN NULL ELSE CONCAT(date, ' ', time) END as session,
-                   created_at as createdAt 
-            FROM $table ORDER BY created_at DESC
-        ");
-        return $stmt->fetchAll();
+        // List inscriptions
+        if (strpos($_SERVER['REQUEST_URI'], 'inscriptions') !== false) {
+            $stmt = $pdo->query("
+                SELECT id, full_name as name, phone, email, goal, created_at as createdAt 
+                FROM inscriptions ORDER BY created_at DESC
+            ");
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        }
+        
+        // List reservations
+        if (strpos($_SERVER['REQUEST_URI'], 'reservations') !== false) {
+            $stmt = $pdo->query("
+                SELECT id, name, phone, session_type, date, time, goal, created_at as createdAt 
+                FROM reservations ORDER BY created_at DESC
+            ");
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        }
+    }
+    
+    // DELETE inscription
+    if ($method === 'DELETE' && strpos($_SERVER['REQUEST_URI'], 'inscriptions/') !== false) {
+        $id = (int)$matches[1];
+        $stmt = $pdo->prepare("DELETE FROM inscriptions WHERE id = ?");
+        $success = $stmt->execute([$id]);
+        http_response_code($success ? 200 : 404);
+        return $success ? ['success' => true] : ['error' => 'Not found'];
+    }
+    
+    // DELETE reservation
+    if ($method === 'DELETE' && strpos($_SERVER['REQUEST_URI'], 'reservations/') !== false) {
+        $id = (int)$matches[1];
+        $stmt = $pdo->prepare("DELETE FROM reservations WHERE id = ?");
+        $success = $stmt->execute([$id]);
+        http_response_code($success ? 200 : 404);
+        return $success ? ['success' => true] : ['error' => 'Not found'];
     }
     
     http_response_code(400);
-    return ['error' => 'Invalid admin request'];
+    return ['error' => 'Invalid request'];
 }
 ?>
 

@@ -56,6 +56,7 @@ export interface CreateReservationBody {
   sessionType: CreateReservationBodySessionType;
   date: string;
   time: string;
+  goal?: string;
 }
 
 export interface Reservation {
@@ -65,6 +66,7 @@ export interface Reservation {
   sessionType: string;
   date: string;
   time: string;
+  goal?: string;
   createdAt: string;
 }
 

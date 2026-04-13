@@ -15,21 +15,47 @@ function handle_request($method, $matches, $query, $body) {
             return ['error' => 'Missing date/time'];
         }
         
-        $where = "date = ? AND time = ?";
-        $params = [$date, $time];
-        if ($sessionType) {
-            $where .= " AND session_type = ?";
-            $params[] = $sessionType;
+        // If a personal session is already booked at this time, nothing else can be booked.
+        // If a group session is booked, maybe we check capacity (but user said disable for others if 1-on-1).
+        $stmt = $pdo->prepare("SELECT COUNT(*) FROM reservations WHERE date = ? AND time = ? AND session_type = 'personal'");
+        $stmt->execute([$date, $time]);
+        if ($stmt->fetchColumn() > 0) {
+            return ['available' => false, 'message' => 'Coach is in a private session.'];
+        }
+
+        // If user wants personal but there's a group session, also blocked?
+        if ($sessionType === 'personal') {
+            $stmt = $pdo->prepare("SELECT COUNT(*) FROM reservations WHERE date = ? AND time = ?");
+            $stmt->execute([$date, $time]);
+            if ($stmt->fetchColumn() > 0) {
+                return ['available' => false, 'message' => 'Coach is unavailable at this time.'];
+            }
+        } else {
+            // For group sessions, check if a personal one is there (already did) or if group capacity reached
+            $stmt = $pdo->prepare("SELECT COUNT(*) FROM reservations WHERE date = ? AND time = ? AND session_type = 'group'");
+            $stmt->execute([$date, $time]);
+            $groupCount = $stmt->fetchColumn();
+            if ($groupCount >= 10) { // Default capacity
+                return ['available' => false, 'message' => 'Group class is full.'];
+            }
         }
         
-        $stmt = $pdo->prepare("SELECT COUNT(*) FROM reservations WHERE $where");
-        $stmt->execute($params);
-        $count = $stmt->fetchColumn();
+        return ['available' => true, 'message' => 'Available'];
+    }
+
+    if ($method === 'GET' && strpos($_SERVER['REQUEST_URI'], 'booked') !== false) {
+        $date = $query['date'] ?? '';
+        if (empty($date)) {
+            http_response_code(400);
+            return ['error' => 'Missing date'];
+        }
         
-        return [
-            'available' => $count == 0,
-            'message' => $count > 0 ? 'Slot booked' : 'Available'
-        ];
+        // Return times that are fully unavailable (especially because of personal sessions)
+        $stmt = $pdo->prepare("SELECT time, session_type FROM reservations WHERE date = ?");
+        $stmt->execute([$date]);
+        $booked = $stmt->fetchAll();
+        
+        return ['booked' => $booked];
     }
     
     if ($method === 'POST') {
@@ -38,21 +64,32 @@ function handle_request($method, $matches, $query, $body) {
         $sessionType = $body['sessionType'] ?? '';
         $date = $body['date'] ?? '';
         $time = $body['time'] ?? '';
+        $goal = $body['goal'] ?? null;
         
         if (empty($name) || empty($phone) || empty($sessionType) || empty($date) || empty($time)) {
             http_response_code(400);
             return ['error' => 'Missing fields'];
         }
         
-        $stmt = $pdo->prepare("SELECT COUNT(*) FROM reservations WHERE date = ? AND time = ? AND session_type = ?");
-        $stmt->execute([$date, $time, $sessionType]);
+        // Strict availability check on submission
+        $stmt = $pdo->prepare("SELECT COUNT(*) FROM reservations WHERE date = ? AND time = ? AND session_type = 'personal'");
+        $stmt->execute([$date, $time]);
         if ($stmt->fetchColumn() > 0) {
             http_response_code(400);
-            return ['error' => 'Slot already booked'];
+            return ['error' => 'Slot already taken by private session'];
+        }
+
+        if ($sessionType === 'personal') {
+            $stmt = $pdo->prepare("SELECT COUNT(*) FROM reservations WHERE date = ? AND time = ?");
+            $stmt->execute([$date, $time]);
+            if ($stmt->fetchColumn() > 0) {
+                http_response_code(400);
+                return ['error' => 'Slot unavailable for private session'];
+            }
         }
         
-        $stmt = $pdo->prepare("INSERT INTO reservations (name, phone, session_type, date, time) VALUES (?, ?, ?, ?, ?)");
-        $stmt->execute([$name, $phone, $sessionType, $date, $time]);
+        $stmt = $pdo->prepare("INSERT INTO reservations (name, phone, session_type, date, time, goal) VALUES (?, ?, ?, ?, ?, ?)");
+        $stmt->execute([$name, $phone, $sessionType, $date, $time, $goal]);
         $id = $pdo->lastInsertId();
         
         $stmt = $pdo->prepare("SELECT * FROM reservations WHERE id = ?");
@@ -68,5 +105,6 @@ function handle_request($method, $matches, $query, $body) {
     http_response_code(400);
     return ['error' => 'Invalid request'];
 }
+
 ?>
 

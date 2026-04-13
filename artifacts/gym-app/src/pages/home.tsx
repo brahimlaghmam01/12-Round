@@ -1,7 +1,7 @@
 import { Link } from "wouter";
 import { useState, useEffect, useRef } from "react";
-import { Check, ArrowRight, Star } from "lucide-react";
-import { motion, useInView, animate } from "framer-motion";
+import { Check, ArrowRight, Star, ChevronDown } from "lucide-react";
+import { motion, useInView, animate, useScroll, useTransform } from "framer-motion";
 import { fadeUp, stagger, slideLeft, slideRight, viewportConfig } from "@/lib/animations";
 import { useLanguage } from "@/lib/i18n";
 
@@ -22,12 +22,26 @@ function Counter({ to, suffix = "" }: { to: number; suffix?: string }) {
 export default function Home() {
   const { t } = useLanguage();
   const [billing, setBilling] = useState<"monthly" | "annually">("monthly");
+  const heroRef = useRef<HTMLElement>(null);
+  const { scrollY } = useScroll();
+
+  // Parallax effects for gloves
+  const gloveY1 = useTransform(scrollY, [0, 500], [0, -100]);
+  const gloveY2 = useTransform(scrollY, [0, 500], [0, -150]);
+  const heroOpacity = useTransform(scrollY, [0, 400], [1, 0.4]);
+
+  const scrollToStats = () => {
+    const statsSection = document.getElementById("stats-section");
+    if (statsSection) {
+      statsSection.scrollIntoView({ behavior: "smooth" });
+    }
+  };
 
   return (
     <div className="flex flex-col w-full overflow-x-hidden">
 
       {/* ── HERO ── */}
-      <section className="relative bg-[#0e0e0e] min-h-[calc(100vh-64px)] flex items-center overflow-hidden">
+      <section ref={heroRef} className="relative bg-[#0e0e0e] min-h-[calc(100vh-64px)] flex items-center overflow-hidden">
         {/* Gold radial glow */}
         <motion.div
           className="absolute rounded-full pointer-events-none"
@@ -78,20 +92,21 @@ export default function Home() {
           <div className="relative flex justify-center items-end h-[460px] lg:h-[520px]">
             {/* Boxing gloves decoration */}
             <motion.div
-              className="absolute left-2 top-4 z-20 text-7xl select-none"
-              animate={{ y: [0, -8, 0], rotate: [-8, -4, -8] }}
-              transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-              style={{ filter: "drop-shadow(0 0 18px rgba(212,167,20,0.6))" }}
+              className="absolute left-[-20%] top-4 z-20 w-48 h-48 select-none pointer-events-none"
+              style={{ y: gloveY1, filter: "drop-shadow(0 0 30px rgba(212,167,20,0.4))" }}
+              animate={{ rotate: [-8, -4, -8] }}
+              transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
             >
-              🥊
+              <img src="/realistic_boxing_glove.png" className="w-full h-full object-contain" alt="" />
             </motion.div>
+
             <motion.div
-              className="absolute right-16 bottom-24 z-20 text-6xl select-none"
-              animate={{ y: [0, 8, 0], rotate: [10, 5, 10] }}
-              transition={{ duration: 3.5, repeat: Infinity, ease: "easeInOut", delay: 0.5 }}
-              style={{ filter: "drop-shadow(0 0 14px rgba(212,167,20,0.5))" }}
+              className="absolute right-[-10%] bottom-32 z-20 w-40 h-40 select-none pointer-events-none"
+              style={{ y: gloveY2, filter: "drop-shadow(0 0 25px rgba(212,167,20,0.3))" }}
+              animate={{ rotate: [10, 5, 10] }}
+              transition={{ duration: 6, repeat: Infinity, ease: "easeInOut", delay: 0.5 }}
             >
-              🥊
+              <img src="/realistic_boxing_glove.png" className="w-full h-full object-contain transform -scale-x-100" alt="" />
             </motion.div>
 
             <motion.img
@@ -123,10 +138,29 @@ export default function Home() {
             })}
           </div>
         </div>
+
+        {/* Scroll Indicator */}
+        <motion.div
+          style={{ opacity: heroOpacity }}
+          className="absolute bottom-10 left-1/2 -translate-x-1/2 z-20 cursor-pointer flex flex-col items-center gap-2"
+          onClick={scrollToStats}
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 1.5, duration: 0.8 }}
+        >
+          <span className="text-gray-500 text-[10px] uppercase tracking-[0.3em] font-bold">Explore</span>
+          <motion.div
+            animate={{ y: [0, 10, 0] }}
+            transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+            className="w-6 h-10 rounded-full border border-white/20 flex justify-center p-1.5"
+          >
+            <motion.div className="w-1 h-2 bg-amber-400 rounded-full" />
+          </motion.div>
+        </motion.div>
       </section>
 
       {/* ── STATS BAR ── */}
-      <section className="bg-[#141414] border-t border-b border-white/5 py-12">
+      <section id="stats-section" className="bg-[#141414] border-t border-b border-white/5 py-12">
         <motion.div className="max-w-7xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-8 text-center" variants={stagger(0.1)} initial="hidden" whileInView="visible" viewport={viewportConfig}>
           {t.stats.map((stat) => (
             <motion.div key={stat.label} variants={fadeUp} className="flex flex-col items-center gap-1">
@@ -197,9 +231,20 @@ export default function Home() {
             </h2>
             <p className="text-gray-400 leading-relaxed mb-4 italic border-l-2 border-amber-400 pl-4">{t.coachTeaser.p1}</p>
             <p className="text-gray-400 leading-relaxed mb-8">{t.coachTeaser.p2}</p>
+            <div className="grid grid-cols-2 gap-4 mb-8">
+              {t.coach_page.expertise.slice(0, 4).map((exp) => (
+                <div key={exp.title} className="flex items-center gap-3 bg-white/5 border border-white/10 rounded-xl p-3 hover:border-amber-400/30 transition-colors">
+                  <span className="text-2xl">{exp.icon}</span>
+                  <div>
+                    <p className="text-white font-bold text-xs uppercase tracking-tight">{exp.title}</p>
+                    <p className="text-gray-500 text-[10px] uppercase tracking-widest">Specialist</p>
+                  </div>
+                </div>
+              ))}
+            </div>
             <div className="flex gap-5 mb-8">
               {t.coachTeaser.stats.map((s) => (
-                <div key={s.l} className="bg-white/5 border border-white/10 rounded-xl px-5 py-4 text-center hover:border-amber-400/30 transition-colors">
+                <div key={s.l} className="bg-white/5 border border-white/10 rounded-xl px-5 py-4 text-center hover:border-amber-400/30 transition-colors flex-1">
                   <p className="text-2xl font-black text-amber-400">{s.v}</p>
                   <p className="text-gray-400 text-xs uppercase tracking-wider">{s.l}</p>
                 </div>
@@ -299,22 +344,27 @@ export default function Home() {
       </section>
 
       {/* ── BOTTOM CTA ── */}
-      <section className="relative bg-gradient-to-br from-amber-600 to-amber-800 py-20 text-center overflow-hidden">
-        <div className="absolute inset-0 pointer-events-none" style={{ backgroundImage: "linear-gradient(rgba(0,0,0,0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,0.1) 1px, transparent 1px)", backgroundSize: "40px 40px" }} />
+      <section className="relative py-28 text-center overflow-hidden">
+        <div className="absolute inset-0 z-0">
+          <img src="/cta-bg.png" className="w-full h-full object-cover" alt="Boxing Team" />
+          <div className="absolute inset-0 bg-black/75" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#0e0e0e] via-transparent to-[#0e0e0e]" />
+        </div>
+        
         <motion.div className="max-w-3xl mx-auto px-6 relative z-10" variants={stagger(0.1)} initial="hidden" whileInView="visible" viewport={viewportConfig}>
-          <motion.div variants={fadeUp} className="text-6xl mb-4 select-none">🥊</motion.div>
-          <motion.h2 variants={fadeUp} className="text-3xl sm:text-5xl font-black text-gray-900 uppercase tracking-tight mb-4">
-            {t.cta.title} <span className="text-white">{t.cta.titleHighlight}</span>
+          <motion.div variants={fadeUp} className="text-6xl mb-6 select-none" animate={{ y: [0, -10, 0] }} transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}>🥊</motion.div>
+          <motion.h2 variants={fadeUp} className="text-4xl sm:text-6xl font-black text-white uppercase tracking-tight mb-6">
+            {t.cta.title} <span className="text-amber-400">{t.cta.titleHighlight}</span>
           </motion.h2>
-          <motion.p variants={fadeUp} className="text-amber-900 text-base mb-8 max-w-lg mx-auto">{t.cta.desc}</motion.p>
-          <motion.div variants={fadeUp} className="flex flex-col sm:flex-row justify-center gap-4">
+          <motion.p variants={fadeUp} className="text-gray-300 text-lg mb-10 max-w-xl mx-auto leading-relaxed">{t.cta.desc}</motion.p>
+          <motion.div variants={fadeUp} className="flex flex-col sm:flex-row justify-center gap-5">
             <Link href="/inscription">
-              <motion.span whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }} className="inline-flex items-center justify-center px-8 py-3.5 bg-gray-900 text-amber-400 font-black rounded-lg hover:bg-black transition-colors text-sm uppercase tracking-wider cursor-pointer shadow-xl">
+              <motion.span whileHover={{ scale: 1.05, boxShadow: "0 20px 40px rgba(0,0,0,0.4)" }} whileTap={{ scale: 0.95 }} className="inline-flex items-center justify-center px-10 py-4 bg-amber-500 text-gray-900 font-black rounded-xl hover:bg-amber-400 transition-all text-sm uppercase tracking-widest cursor-pointer shadow-lg shadow-amber-500/20">
                 {t.cta.btn1}
               </motion.span>
             </Link>
             <Link href="/reservation">
-              <motion.span whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }} className="inline-flex items-center justify-center px-8 py-3.5 bg-white/20 border border-white/40 text-gray-900 font-black rounded-lg hover:bg-white/30 transition-colors text-sm uppercase tracking-wider cursor-pointer backdrop-blur">
+              <motion.span whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} className="inline-flex items-center justify-center px-10 py-4 bg-white/10 backdrop-blur-md border border-white/20 text-white font-black rounded-xl hover:bg-white/20 transition-all text-sm uppercase tracking-widest cursor-pointer">
                 {t.cta.btn2}
               </motion.span>
             </Link>

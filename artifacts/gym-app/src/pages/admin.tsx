@@ -47,15 +47,32 @@ export default function AdminPage() {
     { query: { enabled: isAuthenticated, queryKey: getGetAdminStatsQueryKey({ adminPassword: password }) } }
   );
 
-  const { data: inscriptions = [], isLoading: loadingInsc } = useListInscriptions(
+  const { data: inscriptions = [], isLoading: loadingInsc, error: inscError } = useListInscriptions(
     { adminPassword: password },
-    { query: { enabled: isAuthenticated, queryKey: getListInscriptionsQueryKey({ adminPassword: password }) } }
+    { 
+      query: { 
+        enabled: isAuthenticated, 
+        queryKey: getListInscriptionsQueryKey({ adminPassword: password }),
+        retry: 1,
+        retryDelay: 1000,
+        staleTime: 5 * 60 * 1000 
+      } 
+    }
   );
 
-  const { data: reservations = [], isLoading: loadingRes } = useListReservations(
+  const { data: reservations = [], isLoading: loadingRes, error: resError } = useListReservations(
     { adminPassword: password },
-    { query: { enabled: isAuthenticated, queryKey: getListReservationsQueryKey({ adminPassword: password }) } }
+    { 
+      query: { 
+        enabled: isAuthenticated, 
+        queryKey: getListReservationsQueryKey({ adminPassword: password }),
+        retry: 1,
+        retryDelay: 1000,
+        staleTime: 5 * 60 * 1000 
+      } 
+    }
   );
+
 
   // Mutations
   const deleteInsc = useDeleteInscription();
@@ -118,7 +135,12 @@ export default function AdminPage() {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <div className="w-full max-w-md bg-card border border-border p-8 text-center rounded-2xl">
-          <ShieldAlertIcon className="w-12 h-12 text-primary mx-auto mb-6" />
+          <svg className="w-12 h-12 text-primary mx-auto mb-6" xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+            <line x1="12" x2="12" y1="8" y2="12" />
+            <line x1="12" x2="12.01" y1="16" y2="16" />
+          </svg>
+
           <h1 className="font-display text-3xl font-black uppercase text-white mb-6">Restricted Access</h1>
           <form onSubmit={handleLogin} className="space-y-4">
             <Input 
@@ -200,22 +222,24 @@ export default function AdminPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {loadingInsc ? (
+{(loadingInsc || inscError) ? (
                       <TableRow>
-                        <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">Loading data...</TableCell>
+                        <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                          {inscError ? 'Error loading inscriptions' : 'Loading data...'}
+                        </TableCell>
                       </TableRow>
                     ) : inscriptions.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">No inscriptions found.</TableCell>
                       </TableRow>
                     ) : (
-                      inscriptions.map((insc) => (
+                      Array.isArray(inscriptions) ? inscriptions.map((insc: any) => (
                         <TableRow key={insc.id} className="border-border">
                           <TableCell className="whitespace-nowrap">{format(new Date(insc.createdAt), "MMM d, yyyy")}</TableCell>
-                          <TableCell className="font-medium text-white">{insc.fullName}</TableCell>
+                          <TableCell className="font-medium text-white">{insc.name}</TableCell>
                           <TableCell>{insc.phone}</TableCell>
                           <TableCell>{insc.email || "-"}</TableCell>
-                          <TableCell className="uppercase text-xs tracking-wider">{insc.goal.replace('_', ' ')}</TableCell>
+                          <TableCell className="uppercase text-xs tracking-wider">{(insc.goal || '').replace(/_/g, ' ').replace(/([A-Z])/g, ' $1').trim()}</TableCell>
                           <TableCell className="text-right">
                             <Button 
                               variant="ghost" 
@@ -227,8 +251,13 @@ export default function AdminPage() {
                             </Button>
                           </TableCell>
                         </TableRow>
-                      ))
+                      )) : (
+                        <TableRow>
+                          <TableCell colSpan={6} className="text-center py-8 text-destructive">Error loading data</TableCell>
+                        </TableRow>
+                      )
                     )}
+
                   </TableBody>
                 </Table>
               </div>
@@ -254,26 +283,31 @@ export default function AdminPage() {
                       <TableHead className="font-bold uppercase tracking-wider text-xs">Name</TableHead>
                       <TableHead className="font-bold uppercase tracking-wider text-xs">Phone</TableHead>
                       <TableHead className="font-bold uppercase tracking-wider text-xs">Type</TableHead>
+                      <TableHead className="font-bold uppercase tracking-wider text-xs">Goal</TableHead>
                       <TableHead className="text-right"></TableHead>
                     </TableRow>
+
                   </TableHeader>
                   <TableBody>
-                    {loadingRes ? (
+{(loadingRes || resError) ? (
                       <TableRow>
-                        <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">Loading data...</TableCell>
+                        <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                          {resError ? 'Error loading reservations' : 'Loading data...'}
+                        </TableCell>
                       </TableRow>
                     ) : reservations.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">No reservations found.</TableCell>
+                        <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No reservations found.</TableCell>
                       </TableRow>
                     ) : (
-                      reservations.map((res) => (
+                      Array.isArray(reservations) ? reservations.map((res: any) => (
                         <TableRow key={res.id} className="border-border">
                           <TableCell className="whitespace-nowrap font-medium">{format(new Date(res.date), "MMM d, yyyy")}</TableCell>
                           <TableCell className="text-white font-bold">{res.time}</TableCell>
                           <TableCell className="text-white">{res.name}</TableCell>
                           <TableCell>{res.phone}</TableCell>
-                          <TableCell className="uppercase text-xs tracking-wider text-primary font-bold">{res.sessionType}</TableCell>
+                          <TableCell className="uppercase text-xs tracking-wider font-bold">{res.session_type || res.sessionType}</TableCell>
+                          <TableCell className="uppercase text-xs tracking-wider">{(res.goal || '').replace(/_/g, ' ').replace(/([A-Z])/g, ' $1').trim() || '-'}</TableCell>
                           <TableCell className="text-right">
                             <Button 
                               variant="ghost" 
@@ -285,8 +319,13 @@ export default function AdminPage() {
                             </Button>
                           </TableCell>
                         </TableRow>
-                      ))
+                      )) : (
+                        <TableRow>
+                          <TableCell colSpan={7} className="text-center py-8 text-destructive">Error loading data</TableCell>
+                        </TableRow>
+                      )
                     )}
+
                   </TableBody>
                 </Table>
               </div>

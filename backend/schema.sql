@@ -20,6 +20,12 @@ CREATE TABLE IF NOT EXISTS reservations (
   session_type VARCHAR(20) NOT NULL,
   date DATE NOT NULL,
   time TIME NOT NULL,
+  goal VARCHAR(100),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Migration for existing DBs:
+ALTER TABLE IF EXISTS reservations ADD COLUMN IF NOT EXISTS goal VARCHAR(100);
+
+
 

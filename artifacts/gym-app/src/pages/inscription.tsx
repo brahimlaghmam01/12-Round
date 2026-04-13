@@ -16,6 +16,7 @@ const formSchema = z.object({
   phone: z.string().min(8),
   email: z.string().email().optional().or(z.literal("")),
   goal: z.enum(["weight_loss", "muscle_gain", "endurance", "flexibility", "general_fitness"]),
+  plan: z.enum(["contender", "champion", "elite"]),
 });
 type FormValues = z.infer<typeof formSchema>;
 
@@ -25,14 +26,22 @@ export default function InscriptionPage() {
   const createInscription = useCreateInscription();
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: { fullName: "", phone: "", email: "", goal: "general_fitness" },
+    defaultValues: { fullName: "", phone: "", email: "", goal: "general_fitness", plan: "champion" },
   });
 
   function onSubmit(data: FormValues) {
-    createInscription.mutate(
-      { data: { fullName: data.fullName, phone: data.phone, email: data.email || null, goal: data.goal } },
-      { onSuccess: () => setIsSuccess(true) }
-    );
+      const planPrices: Record<string, number> = { contender: 59, champion: 99, elite: 149 };
+      const price = planPrices[data.plan];
+      
+      createInscription.mutate(
+        { data: { fullName: data.fullName, phone: data.phone, email: data.email || null, goal: data.goal } },
+        { 
+          onSuccess: () => {
+            const url = `/payment?type=inscription&goal=${data.goal}&plan=${data.plan}&price=${price}`;
+            window.location.href = url;
+          }
+        }
+      );
   }
 
   return (
@@ -104,6 +113,27 @@ export default function InscriptionPage() {
                               <span className="text-lg block mb-1">{goal.icon}</span>
                               <p className={`text-xs font-bold uppercase tracking-wide ${field.value === goal.value ? "text-amber-400" : "text-white"}`}>{goal.label}</p>
                               <p className="text-gray-500 text-[10px] mt-0.5">{goal.desc}</p>
+                            </motion.button>
+                          ))}
+                        </div>
+                        <FormMessage className="text-amber-400 text-xs" />
+                      </FormItem>
+                    )} />
+                    <FormField control={form.control} name="plan" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs font-bold text-gray-400 uppercase tracking-widest flex items-center gap-2">🏆 Membership Plan</FormLabel>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-1">
+                          {[
+                            { id: "contender", name: "Contender", price: 59, icon: "🥉" },
+                            { id: "champion", name: "Champion", price: 99, icon: "🥈" },
+                            { id: "elite", name: "Elite", price: 149, icon: "🥇" }
+                          ].map((p) => (
+                            <motion.button key={p.id} type="button" onClick={() => field.onChange(p.id)} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
+                              className={`p-3 rounded-xl border-2 text-left transition-all duration-200 ${field.value === p.id ? "border-amber-400 bg-amber-400/10" : "border-white/8 bg-[#1e1e1e] hover:border-white/20"}`}
+                            >
+                              <span className="text-lg block mb-1">{p.icon}</span>
+                              <p className={`text-xs font-bold uppercase tracking-wide ${field.value === p.id ? "text-amber-400" : "text-white"}`}>{p.name}</p>
+                              <p className="text-amber-400/80 font-black text-sm mt-1">€{p.price}/mo</p>
                             </motion.button>
                           ))}
                         </div>

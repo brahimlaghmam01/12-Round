@@ -131,6 +131,15 @@ const translations = {
         { value: "personal", label: "Personal Training", desc: "1-on-1 with your coach", icon: "🎯" },
         { value: "group", label: "Group Class", desc: "Train with the squad", icon: "🥊" },
       ],
+      goal: "Session Goal",
+      goals: [
+        { value: "weight_loss", label: "Weight Loss", desc: "Burn fat, get lean", icon: "🔥" },
+        { value: "boxing", label: "Boxing", desc: "Technique & sparring", icon: "🥊" },
+        { value: "muscle_building", label: "Muscle Building", desc: "Bodybuilding & strength", icon: "💪" },
+        { value: "addiction_recovery", label: "Addiction Recovery", desc: "Fitness for recovery", icon: "🛡️" },
+        { value: "other", label: "Other", desc: "Custom goal", icon: "✏️" },
+      ],
+      customGoal: "Describe your goal",
       date: "Date",
       time: "Time",
       pickDate: "Pick a date",
@@ -142,6 +151,7 @@ const translations = {
       successDesc: "Your slot is reserved. Show up 10 minutes early. Bring your gloves. Bring effort.",
       backHome: "Back to Home",
     },
+
     services_page: {
       badge: "Training Programs",
       title: "Pick Your",
@@ -185,10 +195,33 @@ const translations = {
         "Strength & Conditioning Specialist",
         "First Aid & Fight Medicine Certified",
       ],
+      expertise: [
+        {
+          title: "Boxing",
+          desc: "Elite boxing technique from stance to knockout power. From beginner fundamentals to championship sparring.",
+          icon: "🥊"
+        },
+        {
+          title: "Weight Loss",
+          desc: "High-intensity boxing circuits designed for maximum fat burn while building athletic conditioning.",
+          icon: "🔥"
+        },
+        {
+          title: "Muscle Building",
+          desc: "Bodybuilding programs enhanced with boxing explosivity training for functional muscle mass.",
+          icon: "💪"
+        },
+        {
+          title: "Addiction Recovery",
+          desc: "Fitness protocols for addiction recovery using boxing's discipline to rebuild body and mind.",
+          icon: "🛡️"
+        }
+      ],
       cta: "Book with the Coach",
       readyTitle: "Ready to Train?",
       readyDesc: "Limited personal coaching slots available. Secure yours before they're gone.",
     },
+
     contact_page: {
       badge: "Get in Touch",
       title: "Make",
@@ -204,6 +237,21 @@ const translations = {
       mapCta: "Open in Google Maps",
       whatsapp: "Message on WhatsApp",
     },
+    payment_page: {
+      title: "Secure Payment",
+      subtitle: "Complete your booking",
+      desc: "Review your selection and complete payment to confirm.",
+      service: "Service",
+      details: "Details",
+      total: "Total",
+      currency: "€",
+      payButton: "Pay Securely",
+      paying: "Processing payment...",
+      success: "Payment Successful!",
+      backHome: "Back to Home",
+      gymInscription: "Gym Inscription",
+      sessionBooking: "Session Booking",
+    },
     footer: {
       desc: "London's premier boxing academy. Elite coaching, real results, championship mindset.",
       quickLinks: "Quick Links",
@@ -214,6 +262,7 @@ const translations = {
       tagline: "Train Like a Champion",
     },
   },
+
 
   fr: {
     brand: { name: "12 Round", tagline: "Entraîne-toi comme un Champion" },
@@ -397,10 +446,33 @@ const translations = {
         "Spécialiste Force & Conditionnement",
         "Certifié Premiers Secours & Médecine Sportive",
       ],
+      expertise: [
+        {
+          title: "Boxe",
+          desc: "Technique de boxe d'élite de la garde à la puissance knockout. Des fondamentaux du débutant au sparring de champion.",
+          icon: "🥊"
+        },
+        {
+          title: "Perte de Poids",
+          desc: "Circuits de boxe à haute intensité conçus pour une combustion maximale des graisses tout en bâtissant un conditionnement athlétique.",
+          icon: "🔥"
+        },
+        {
+          title: "Construction Musculaire",
+          desc: "Programmes de musculation renforcés par l'entraînement explosif à la boxe pour une masse musculaire fonctionnelle.",
+          icon: "💪"
+        },
+        {
+          title: "Récupération Addiction",
+          desc: "Protocoles fitness pour la récupération d'addiction utilisant la discipline de la boxe pour reconstruire corps et esprit.",
+          icon: "🛡️"
+        }
+      ],
       cta: "Réserver avec le Coach",
       readyTitle: "Prêt à Vous Entraîner ?",
       readyDesc: "Places de coaching personnel limitées. Réservez la vôtre avant qu'il soit trop tard.",
     },
+
     contact_page: {
       badge: "Prendre Contact",
       title: "Contactez",
@@ -416,6 +488,21 @@ const translations = {
       mapCta: "Ouvrir dans Google Maps",
       whatsapp: "Message WhatsApp",
     },
+    payment_page: {
+      title: "Paiement Sécurisé",
+      subtitle: "Finalisez votre réservation",
+      desc: "Vérifiez votre sélection et effectuez le paiement pour confirmer.",
+      service: "Service",
+      details: "Détails",
+      total: "Total",
+      currency: "€",
+      payButton: "Payer Sécurisé",
+      paying: "Traitement du paiement...",
+      success: "Paiement Réussi !",
+      backHome: "Retour à l'Accueil",
+      gymInscription: "Inscription Gym",
+      sessionBooking: "Réservation Séance",
+    },
     footer: {
       desc: "L'académie de boxe d'élite de Londres. Coaching de haut niveau, résultats réels, mentalité de champion.",
       quickLinks: "Liens Rapides",
@@ -427,6 +514,8 @@ const translations = {
     },
   },
 };
+
+
 
 type Translations = typeof translations.en;
 interface LanguageContextType {

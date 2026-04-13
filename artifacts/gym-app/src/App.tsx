@@ -13,6 +13,8 @@ import CoachPage from "@/pages/coach";
 import ServicesPage from "@/pages/services";
 import ContactPage from "@/pages/contact";
 import AdminPage from "@/pages/admin";
+import PaymentPage from "@/pages/payment";
+
 
 const queryClient = new QueryClient();
 
@@ -27,7 +29,9 @@ function Router() {
         <Route path="/services" component={ServicesPage} />
         <Route path="/contact" component={ContactPage} />
         <Route path="/admin" component={AdminPage} />
+        <Route path="/payment" component={PaymentPage} />
         <Route component={NotFound} />
+
       </Switch>
     </Layout>
   );
