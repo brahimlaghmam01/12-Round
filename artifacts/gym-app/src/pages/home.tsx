@@ -4,6 +4,7 @@ import { Check, ArrowRight, Star, ChevronDown } from "lucide-react";
 import { motion, useInView, animate, useScroll, useTransform } from "framer-motion";
 import { fadeUp, stagger, slideLeft, slideRight, viewportConfig } from "@/lib/animations";
 import { useLanguage } from "@/lib/i18n";
+import CoachVideos from "@/pages/VideoDisplay";
 
 function Counter({ to, suffix = "" }: { to: number; suffix?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -174,44 +175,117 @@ export default function Home() {
         </motion.div>
       </section>
 
-      {/* ── SERVICES ── */}
-      <section className="bg-[#181818] py-20">
-        <div className="max-w-7xl mx-auto px-6">
-          <motion.div className="text-center mb-12" variants={stagger(0.1)} initial="hidden" whileInView="visible" viewport={viewportConfig}>
-            <motion.h2 variants={fadeUp} className="text-3xl sm:text-5xl font-black text-white uppercase tracking-tight mb-3">
-              {t.services.title} <span className="text-amber-400">{t.services.highlight}</span>
-            </motion.h2>
-            <motion.p variants={fadeUp} className="text-gray-500 text-sm max-w-lg mx-auto">{t.services.desc}</motion.p>
-          </motion.div>
+     {/* ── SERVICES ── */}
+<section className="bg-[#181818] py-24 relative overflow-hidden">
 
-          <motion.div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" variants={stagger(0.08)} initial="hidden" whileInView="visible" viewport={viewportConfig}>
-            {t.services.items.map((service, i) => (
-              <motion.div key={i} variants={fadeUp}>
-                <Link href="/services">
-                  <motion.div className="group bg-[#1e1e1e] border border-white/5 overflow-hidden flex flex-col cursor-pointer rounded-xl" whileHover={{ y: -6, boxShadow: "0 20px 40px rgba(0,0,0,0.5)", borderColor: "rgba(212,167,20,0.25)" }} transition={{ type: "spring", stiffness: 300, damping: 20 }}>
-                    <div className="relative h-44 overflow-hidden bg-[#111]">
-                      <motion.img src={i % 2 === 0 ? "/service-pt.png" : "/service-group.png"} alt={service.title} className="w-full h-full object-cover opacity-50" whileHover={{ scale: 1.08 }} transition={{ duration: 0.5 }} />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#1e1e1e]/95 via-black/40 to-transparent" />
-                      <div className="absolute bottom-0 left-0 right-0 p-4">
-                        <h3 className="text-white font-black text-sm uppercase tracking-tight leading-tight">{service.title}</h3>
-                        <p className="text-amber-400 text-xs mt-0.5">{service.sub}</p>
-                      </div>
-                    </div>
-                    <div className="p-4 flex-1 flex flex-col justify-between">
-                      <p className="text-gray-500 text-xs leading-relaxed mb-3">{service.desc}</p>
-                      <div className="inline-flex items-center text-amber-400 font-bold text-xs uppercase tracking-wider gap-1 group-hover:gap-2 transition-all duration-200">
-                        {t.services.learnMore} <ArrowRight className="h-3 w-3" />
-                      </div>
-                    </div>
-                  </motion.div>
-                </Link>
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-      </section>
+  {/* background glow */}
+  <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[500px] h-[500px] bg-amber-400/5 blur-3xl pointer-events-none" />
+
+  <div className="max-w-7xl mx-auto px-6 relative z-10">
+
+    {/* HEADER */}
+    <motion.div
+      className="text-center mb-14"
+      variants={stagger(0.1)}
+      initial="hidden"
+      whileInView="visible"
+      viewport={viewportConfig}
+    >
+      <motion.h2
+        variants={fadeUp}
+        className="text-4xl sm:text-5xl font-black text-white uppercase tracking-tight"
+      >
+        {t.services.title}{" "}
+        <span className="text-amber-400">{t.services.highlight}</span>
+      </motion.h2>
+
+      <motion.p
+        variants={fadeUp}
+        className="text-gray-400 text-sm max-w-xl mx-auto mt-3"
+      >
+        {t.services.desc}
+      </motion.p>
+    </motion.div>
+
+    {/* GRID */}
+    <motion.div
+      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
+      variants={stagger(0.08)}
+      initial="hidden"
+      whileInView="visible"
+      viewport={viewportConfig}
+    >
+
+      {t.services.items.map((service, i) => (
+        <motion.div key={i} variants={fadeUp}>
+          <Link href="/services">
+
+            <motion.div
+              whileHover={{
+                y: -10,
+                scale: 1.02,
+              }}
+              transition={{ type: "spring", stiffness: 260, damping: 18 }}
+              className="group bg-[#1a1a1a] border border-white/10 overflow-hidden rounded-2xl cursor-pointer shadow-lg hover:shadow-[0_20px_60px_rgba(0,0,0,0.6)] transition-all"
+            >
+
+              {/* IMAGE */}
+              <div className="relative h-48 overflow-hidden bg-black">
+
+                <motion.img
+                  src={i % 2 === 0 ? "/service-pt.png" : "/service-group.png"}
+                  alt={service.title}
+                  className="w-full h-full object-cover opacity-60 group-hover:opacity-80"
+                  whileHover={{ scale: 1.1 }}
+                  transition={{ duration: 0.5 }}
+                />
+
+                {/* overlay */}
+                <div className="absolute inset-0 bg-gradient-to-t from-[#1a1a1a] via-black/40 to-transparent" />
+
+                {/* title */}
+                <div className="absolute bottom-0 left-0 right-0 p-4">
+                  <h3 className="text-white font-black text-sm uppercase tracking-wide">
+                    {service.title}
+                  </h3>
+
+                  <p className="text-amber-400 text-xs mt-1">
+                    {service.sub}
+                  </p>
+                </div>
+
+              </div>
+
+              {/* CONTENT */}
+              <div className="p-5 flex flex-col justify-between min-h-[140px]">
+
+                <p className="text-gray-400 text-xs leading-relaxed">
+                  {service.desc}
+                </p>
+
+                <div className="mt-4 inline-flex items-center text-amber-400 font-bold text-xs uppercase tracking-wider group-hover:gap-2 gap-1 transition-all">
+                  {t.services.learnMore}
+                  <ArrowRight className="h-3 w-3" />
+                </div>
+
+              </div>
+
+            </motion.div>
+
+          </Link>
+        </motion.div>
+      ))}
+
+    </motion.div>
+  </div>
+</section>
+
+      {/* - videos - */}
+      
+      <CoachVideos/>
 
       {/* ── COACH TEASER ── */}
+      
       <section className="bg-[#0e0e0e] py-24 overflow-hidden">
         <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
           <motion.div variants={slideLeft} initial="hidden" whileInView="visible" viewport={viewportConfig}>

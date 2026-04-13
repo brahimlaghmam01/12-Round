@@ -14,6 +14,7 @@ import ServicesPage from "@/pages/services";
 import ContactPage from "@/pages/contact";
 import AdminPage from "@/pages/admin";
 import PaymentPage from "@/pages/payment";
+import CoachVideos from "@/pages/VideoDisplay";
 
 
 const queryClient = new QueryClient();
@@ -30,6 +31,7 @@ function Router() {
         <Route path="/contact" component={ContactPage} />
         <Route path="/admin" component={AdminPage} />
         <Route path="/payment" component={PaymentPage} />
+        <Route path="/videos" component={CoachVideos} />
         <Route component={NotFound} />
 
       </Switch>
@@ -41,12 +43,12 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <LanguageProvider>
-      <TooltipProvider>
-        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-          <Router />
-        </WouterRouter>
-        <Toaster />
-      </TooltipProvider>
+        <TooltipProvider>
+          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+            <Router />
+          </WouterRouter>
+          <Toaster />
+        </TooltipProvider>
       </LanguageProvider>
     </QueryClientProvider>
   );
